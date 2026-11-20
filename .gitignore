@@ -3,6 +3,7 @@
 .DS_Store
 Thumbs.db
 
+
 # Database credentials
 database.local.php
 **/database.local.php
@@ -10,3 +11,10 @@ database.local.php
 # Environment secrets
 .env
 .env.*
+
+# Dependencies
+/vendor/
+/node_modules/
+
+# Temporary files
+*.log
