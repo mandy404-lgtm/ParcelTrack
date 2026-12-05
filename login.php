@@ -287,6 +287,11 @@ $flashMessage = get_flash();
                     </a>
                 </div>
 
+                <div class="auth-bottom" style="margin-top:12px;">
+                    Have a tracking number?
+                    <a href="track.php"><b>Track a parcel</b></a>
+                </div>
+
             </div>
 
         </main>
