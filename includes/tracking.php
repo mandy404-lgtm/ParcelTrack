@@ -95,3 +95,85 @@ function seller_nav(): void
         . '<a href="my_parcels.php">My parcels</a>'
         . '</p>';
 }
+
+/**
+ * Public tracking rate limit: max 10 lookups per minute per IP.
+ * On the 11th lookup the IP is blocked for 5 minutes.
+ * Returns true if the lookup is allowed, false if blocked.
+ * Uses the database clock (NOW()) so PHP and MySQL time zones cannot disagree.
+ */
+function tracking_lookup_allowed(PDO $pdo): bool
+{
+    $ipHash = ip_hash();
+    $newBlock = false;
+
+    try {
+        $pdo->beginTransaction();
+
+        // Make sure a row exists, then lock it so concurrent requests cannot skip the count
+        $pdo->prepare(
+            'INSERT IGNORE INTO tracking_rate_limit
+             (ip_hash, lookup_count, window_started_at)
+             VALUES (?, 0, NOW())'
+        )->execute([$ipHash]);
+
+        $stmt = $pdo->prepare(
+            'SELECT lookup_count,
+                    (blocked_until IS NOT NULL AND blocked_until > NOW()) AS is_blocked,
+                    (window_started_at <= DATE_SUB(NOW(), INTERVAL 1 MINUTE)) AS window_expired
+             FROM tracking_rate_limit
+             WHERE ip_hash = ?
+             FOR UPDATE'
+        );
+        $stmt->execute([$ipHash]);
+        $row = $stmt->fetch();
+
+        if ((int)$row['is_blocked'] === 1) {
+            $pdo->commit();
+            return false;
+        }
+
+        if ((int)$row['window_expired'] === 1) {
+            // New one-minute window
+            $pdo->prepare(
+                'UPDATE tracking_rate_limit
+                 SET lookup_count = 1, window_started_at = NOW(), blocked_until = NULL
+                 WHERE ip_hash = ?'
+            )->execute([$ipHash]);
+            $allowed = true;
+        } elseif ((int)$row['lookup_count'] >= 10) {
+            // 11th lookup inside the window: block for 5 minutes
+            $pdo->prepare(
+                'UPDATE tracking_rate_limit
+                 SET blocked_until = DATE_ADD(NOW(), INTERVAL 5 MINUTE)
+                 WHERE ip_hash = ?'
+            )->execute([$ipHash]);
+            $allowed = false;
+            $newBlock = true;
+        } else {
+            $pdo->prepare(
+                'UPDATE tracking_rate_limit
+                 SET lookup_count = lookup_count + 1
+                 WHERE ip_hash = ?'
+            )->execute([$ipHash]);
+            $allowed = true;
+        }
+
+        $pdo->commit();
+
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('ParcelTrack rate limit failed: ' . $e->getMessage());
+        throw $e;   // the page shows a generic error and fails closed
+    }
+
+    if ($newBlock) {
+        // Logged once, when the block starts, so the log is not flooded
+        audit_log($pdo, null, 'TRACKING_RATE_LIMITED', null, null,
+                  'Public tracking lookups blocked for 5 minutes');
+    }
+
+    return $allowed;
+}
