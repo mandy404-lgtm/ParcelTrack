@@ -70,6 +70,27 @@ function safe_substr(string $value, int $length): string
 }
 
 /**
+ * Keyed hash (HMAC-SHA256) of the visitor's IP address.
+ * The secret key comes from config/database.local.php ('hmac_key'),
+ * which is excluded from Git. The IP is read from REMOTE_ADDR only.
+ */
+function ip_hash(): string
+{
+    static $key = null;
+
+    if ($key === null) {
+        $config = require __DIR__ . '/../config/database.local.php';
+        $key = (string)($config['hmac_key'] ?? '');
+
+        if ($key === '') {
+            throw new RuntimeException('HMAC key is not configured.');
+        }
+    }
+
+    return hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? 'unknown', $key);
+}
+
+/**
  * Record an audit event.
  */
 function audit_log(
@@ -103,9 +124,6 @@ function audit_log(
         return;
     }
 
-    $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-    $ipHash = hash('sha256', $ip);
-
     // Do not store raw passwords, tokens or email contents
     // in audit descriptions.
     $description = preg_replace(
@@ -117,6 +135,8 @@ function audit_log(
     $description = safe_substr($description, 255);
 
     try {
+
+        $ipHash = ip_hash();
 
         $stmt = $pdo->prepare(
             'INSERT INTO audit_logs
@@ -139,10 +159,10 @@ function audit_log(
             $ipHash,
             $description
         ]);
-    } catch (PDOException $exception) {
+    } catch (Throwable $exception) {
 
-        // Audit failures should not expose database details
-        // to visitors.
+        // Audit failures (database error or missing HMAC key)
+        // must not expose details to visitors or break the page.
         error_log('ParcelTrack audit logging failed: ' .
             $exception->getMessage());
     }
@@ -184,6 +204,17 @@ function page_header(
     echo '<a class="' .
         ($active === 'dashboard' ? 'active' : '') .
         '" href="' . e($dashboard) . '">▦ &nbsp; Dashboard</a>';
+
+    if ($role === 'Seller') {
+
+        echo '<a class="' .
+            ($active === 'register' ? 'active' : '') .
+            '" href="register_parcel.php">＋ &nbsp; Register parcel</a>';
+
+        echo '<a class="' .
+            ($active === 'parcels' ? 'active' : '') .
+            '" href="my_parcels.php">▤ &nbsp; My parcels</a>';
+    }
 
     if ($role === 'Admin') {
 
