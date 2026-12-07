@@ -214,6 +214,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
 
     </div>
+        <script src="assets/js/password-toggle.js"></script>
 
 </body>
 

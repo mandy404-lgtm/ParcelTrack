@@ -143,12 +143,17 @@ page_header('Create rider account', 'riders');
         <div class="form-group">
             <label for="password">Temporary password</label>
 
-            <input
-                class="field"
-                type="password"
-                id="password"
-                name="password"
-                required>
+            <div class="password-wrap">
+    <input
+        class="field"
+        type="password"
+        id="password"
+        name="password"
+        autocomplete="new-password"
+        required>
+    <button type="button" class="eye-btn" id="togglePassword"
+            aria-label="Show password" title="Show password">👁</button>
+</div>
 
             <div class="help-text">
                 Temporary password must contain at least 10 characters,
@@ -163,5 +168,16 @@ page_header('Create rider account', 'riders');
     </form>
 
 </section>
+
+<script>
+document.getElementById('togglePassword').addEventListener('click', function () {
+    const input = document.getElementById('password');
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    this.textContent = show ? '🙈' : '👁';
+    this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    this.title = show ? 'Hide password' : 'Show password';
+});
+</script>
 
 <?php page_footer(); ?>

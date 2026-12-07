@@ -225,6 +225,13 @@ function page_header(
         echo '<a class="' .
             ($active === 'users' ? 'active' : '') .
             '" href="manage_users.php">♙ &nbsp; Manage users</a>';
+                    echo '<a class="' . ($active === 'assign' ? 'active' : '') . '" href="assign_parcels.php">⇄ &nbsp; Assign parcels</a>';
+        echo '<a class="' . ($active === 'all_parcels' ? 'active' : '') . '" href="parcels.php">▤ &nbsp; All parcels</a>';
+    }
+
+    
+    if ($role === 'Rider') {
+        echo '<a class="' . ($active === 'deliveries' ? 'active' : '') . '" href="my_deliveries.php">⛟ &nbsp; My deliveries</a>';
     }
 
     echo '<a href="' . e($root) .
