@@ -8,6 +8,12 @@ require_once __DIR__ . '/../includes/tracking.php';
 
 require_role('Seller');
 
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: private, no-store, no-cache, must-revalidate');
+header('Pragma: no-cache');
+
 $sellerId = (int)$_SESSION['user']['user_id'];
 $errors = [];
 $old = ['recipient_name' => '', 'recipient_phone' => '', 'delivery_address' => '', 'weight_kg' => ''];
@@ -88,6 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('parcel_created.php?id=' . $parcelId);
         }
 
+        http_response_code(500);
         $errors[] = 'Unable to register the parcel. Please try again.';
     }
 }

@@ -8,6 +8,12 @@ require_once __DIR__ . '/../includes/tracking.php';
 
 require_role('Seller');
 
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: private, no-store, no-cache, must-revalidate');
+header('Pragma: no-cache');
+
 $sellerId = (int)$_SESSION['user']['user_id'];
 $perPage = 10;
 
@@ -77,7 +83,11 @@ try {
 $qs = http_build_query(array_filter(['q' => $q, 'status' => $status], fn($v) => $v !== ''));
 $base = 'my_parcels.php' . ($qs !== '' ? '?' . $qs . '&' : '?');
 
-page_header('My parcels', 'register');
+if ($dbError) {
+    http_response_code(500);
+}
+
+page_header('My parcels', 'parcels');
 seller_nav();
 ?>
 

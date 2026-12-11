@@ -8,10 +8,17 @@ require_once __DIR__ . '/../includes/tracking.php';
 
 require_role('Seller');
 
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: private, no-store, no-cache, must-revalidate');
+header('Pragma: no-cache');
+
 $sellerId = (int)$_SESSION['user']['user_id'];
 $parcelId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 $parcel = null;
+$dbError = false;
 
 if ($parcelId && $parcelId > 0) {
     try {
@@ -26,10 +33,19 @@ if ($parcelId && $parcelId > 0) {
         $parcel = $stmt->fetch();
     } catch (PDOException $e) {
         error_log('ParcelTrack parcel_created failed: ' . $e->getMessage());
+        $dbError = true;
     }
 }
 
 if (!$parcel) {
+    if ($dbError) {
+        http_response_code(500);
+        page_header('Service unavailable', 'register');
+        seller_nav();
+        echo '<section class="panel"><div class="alert error">Unable to load parcel details right now. Please try again later.</div></section>';
+        page_footer();
+        exit;
+    }
     if ($parcelId && $parcelId > 0) {
         audit_log($pdo, $sellerId, 'PARCEL_ACCESS_DENIED', 'parcel', $parcelId,
                   'Seller requested a parcel that is not theirs or does not exist');

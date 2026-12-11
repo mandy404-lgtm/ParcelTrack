@@ -8,11 +8,18 @@ require_once __DIR__ . '/../includes/tracking.php';
 
 require_role('Seller');
 
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: private, no-store, no-cache, must-revalidate');
+header('Pragma: no-cache');
+
 $sellerId = (int)$_SESSION['user']['user_id'];
 $parcelId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 $parcel = null;
 $history = [];
+$dbError = false;
 
 if ($parcelId && $parcelId > 0) {
     try {
@@ -40,23 +47,32 @@ if ($parcelId && $parcelId > 0) {
     } catch (PDOException $e) {
         error_log('ParcelTrack parcel_detail failed: ' . $e->getMessage());
         $parcel = null;
+        $dbError = true;
     }
 }
 
 if (!$parcel) {
+    if ($dbError) {
+        http_response_code(500);
+        page_header('Service unavailable', 'parcels');
+        seller_nav();
+        echo '<section class="panel"><div class="alert error">Unable to load parcel details right now. Please try again later.</div></section>';
+        page_footer();
+        exit;
+    }
     if ($parcelId && $parcelId > 0) {
         audit_log($pdo, $sellerId, 'PARCEL_ACCESS_DENIED', 'parcel', $parcelId,
                   'Seller requested a parcel that is not theirs or does not exist');
     }
     http_response_code(404);
-    page_header('Parcel not found', 'register');
+    page_header('Parcel not found', 'parcels');
     seller_nav();
     echo '<section class="panel"><p>Parcel not found.</p></section>';
     page_footer();
     exit;
 }
 
-page_header('Parcel details', 'register');
+page_header('Parcel details', 'parcels');
 seller_nav();
 ?>
 

@@ -5,6 +5,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/tracking.php';
 
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+
 $input = isset($_GET['tn']);
 $tn = is_string($_GET['tn'] ?? null) ? strtoupper(trim($_GET['tn'])) : '';
 
