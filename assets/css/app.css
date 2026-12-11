@@ -685,3 +685,12 @@ dialog.popup p  { margin-bottom: 20px; }
     color: #718096;
 }
 .eye-btn:hover { color: #2563eb; }
+
+/* Keep the sidebar on screen so Sign out is always visible */
+.sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    align-self: start;
+}
