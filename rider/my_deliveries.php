@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 /*
  * Module 3 - Rider views ONLY the parcels currently assigned to them (SPTS_13).
  * Recipient phone and address are shown only while the parcel is still being

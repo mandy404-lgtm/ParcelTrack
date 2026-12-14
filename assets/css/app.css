@@ -42,7 +42,7 @@ a {
     position: absolute;
     width: 550px;
     height: 550px;
-    border: 1px solid rgba(255,255,255,0.07);
+    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 50%;
 }
 
@@ -76,8 +76,8 @@ a {
     width: 46px;
     height: 46px;
     border-radius: 13px;
-    background: rgba(255,255,255,0.1);
-    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.15);
     display: grid;
     place-items: center;
     font-size: 25px;
@@ -92,8 +92,8 @@ a {
     padding: 12px 18px;
     margin-bottom: 35px;
     border-radius: 30px;
-    border: 1px solid rgba(255,255,255,0.15);
-    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.06);
     font-size: 12px;
     font-weight: bold;
     letter-spacing: 1px;
@@ -205,7 +205,7 @@ a {
 
 .field:focus {
     border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
 .field::placeholder {
@@ -325,7 +325,7 @@ a {
 
 .side-nav a:hover,
 .side-nav a.active {
-    background: rgba(255,255,255,0.1);
+    background: rgba(255, 255, 255, 0.1);
     color: white;
 }
 
@@ -338,7 +338,7 @@ a {
     align-items: center;
     gap: 11px;
     padding: 15px 8px;
-    border-top: 1px solid rgba(255,255,255,0.12);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .avatar {
@@ -410,7 +410,7 @@ a {
     border: 1px solid #e8edf4;
     border-radius: 15px;
     padding: 23px;
-    box-shadow: 0 5px 18px rgba(24,52,81,0.03);
+    box-shadow: 0 5px 18px rgba(24, 52, 81, 0.03);
 }
 
 .stat-card span {
@@ -571,12 +571,36 @@ th {
     font-weight: bold;
     white-space: nowrap;
 }
-.badge-registered { background: #eef2f7; color: #475569; }
-.badge-assigned   { background: #e8efff; color: #1d4ed8; }
-.badge-out        { background: #fff6e5; color: #b45309; }
-.badge-delivered  { background: #ecfdf3; color: #027a48; }
-.badge-failed     { background: #fff1f1; color: #b42318; }
-.badge-unknown    { background: #f1f5f9; color: #64748b; }
+
+.badge-registered {
+    background: #eef2f7;
+    color: #475569;
+}
+
+.badge-assigned {
+    background: #e8efff;
+    color: #1d4ed8;
+}
+
+.badge-out {
+    background: #fff6e5;
+    color: #b45309;
+}
+
+.badge-delivered {
+    background: #ecfdf3;
+    color: #027a48;
+}
+
+.badge-failed {
+    background: #fff1f1;
+    color: #b42318;
+}
+
+.badge-unknown {
+    background: #f1f5f9;
+    color: #64748b;
+}
 
 /* Admin dashboard: parcels by status */
 .status-grid {
@@ -584,6 +608,7 @@ th {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 14px;
 }
+
 .status-card {
     display: block;
     padding: 18px;
@@ -592,7 +617,11 @@ th {
     background: #fafbfd;
     color: #142e4e;
 }
-.status-card:hover { border-color: #2563eb; }
+
+.status-card:hover {
+    border-color: #2563eb;
+}
+
 .status-card strong {
     display: block;
     font-size: 30px;
@@ -606,25 +635,35 @@ th {
     flex-wrap: wrap;
     align-items: center;
 }
+
 .field-sm {
     width: auto;
     min-width: 150px;
     height: 40px;
     font-size: 13px;
 }
+
 .btn-sm {
     min-height: 40px;
     padding: 0 14px;
     font-size: 13px;
 }
+
 .field-file {
     height: auto;
     padding: 12px 16px;
 }
 
 /* Alerts used by Module 3 */
-.alert.warning { background: #fff6e5; color: #b45309; }
-.alert.info    { background: #e8efff; color: #1d4ed8; }
+.alert.warning {
+    background: #fff6e5;
+    color: #b45309;
+}
+
+.alert.info {
+    background: #e8efff;
+    color: #1d4ed8;
+}
 
 /* Proof photo (Admin view) */
 .proof-img {
@@ -649,8 +688,16 @@ dialog.popup {
     box-shadow: 0 0 0 100vmax rgba(16, 45, 80, 0.45), 0 20px 50px rgba(0, 0, 0, 0.2);
     z-index: 1000;
 }
-dialog.popup h2 { margin: 12px 0 10px; color: #027a48; }
-dialog.popup p  { margin-bottom: 20px; }
+
+dialog.popup h2 {
+    margin: 12px 0 10px;
+    color: #027a48;
+}
+
+dialog.popup p {
+    margin-bottom: 20px;
+}
+
 .popup-icon {
     width: 56px;
     height: 56px;
@@ -665,12 +712,20 @@ dialog.popup p  { margin-bottom: 20px; }
 }
 
 @media (max-width: 850px) {
-    .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .status-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 /* Show / hide password button */
-.password-wrap { position: relative; }
-.password-wrap .field { padding-right: 52px; }
+.password-wrap {
+    position: relative;
+}
+
+.password-wrap .field {
+    padding-right: 52px;
+}
+
 .eye-btn {
     position: absolute;
     top: 50%;
@@ -684,4 +739,16 @@ dialog.popup p  { margin-bottom: 20px; }
     font-size: 18px;
     color: #718096;
 }
-.eye-btn:hover { color: #2563eb; }
+
+.eye-btn:hover {
+    color: #2563eb;
+}
+
+/* Keep the sidebar on screen so Sign out is always visible */
+.sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    align-self: start;
+}

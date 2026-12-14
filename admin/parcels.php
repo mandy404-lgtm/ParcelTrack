@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 /*
  * Module 3 - Admin list of all parcels, filtered by status.
  * Opened from the status cards on the Admin dashboard.
