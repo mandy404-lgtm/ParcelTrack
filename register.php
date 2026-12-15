@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 require_once __DIR__ . '/config/database.php';
@@ -7,23 +6,65 @@ require_once __DIR__ . '/includes/functions.php';
 
 $errors = [];
 
+$name = '';
+$phone = '';
+$email = '';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     verify_csrf();
 
-    $name = trim($_POST['full_name'] ?? '');
-    $phone = preg_replace('/\D+/', '', $_POST['phone'] ?? '');
-    $email = strtolower(trim($_POST['email'] ?? ''));
-    $password = $_POST['password'] ?? '';
-    $confirmPassword = $_POST['confirm_password'] ?? '';
+    // Retrieve form values safely
+    $nameInput = $_POST['full_name'] ?? '';
+    $phoneInput = $_POST['phone'] ?? '';
+    $emailInput = $_POST['email'] ?? '';
+    $passwordInput = $_POST['password'] ?? '';
+    $confirmInput = $_POST['confirm_password'] ?? '';
 
-    if ($name === '' || mb_strlen($name) > 100) {
+    $name = is_string($nameInput) ? trim($nameInput) : '';
+    $phone = is_string($phoneInput) ? trim($phoneInput) : '';
+    $email = is_string($emailInput)
+        ? strtolower(trim($emailInput))
+        : '';
+
+    $password = is_string($passwordInput) ? $passwordInput : '';
+    $confirmPassword = is_string($confirmInput)
+        ? $confirmInput
+        : '';
+
+    /*
+    |--------------------------------------------------------------------------
+    | M1-TC04 and M1-TC05: Full name validation
+    |--------------------------------------------------------------------------
+    */
+
+    $nameLength = function_exists('mb_strlen')
+        ? mb_strlen($name, 'UTF-8')
+        : strlen($name);
+
+    if ($name === '') {
         $errors[] = 'Please enter your full name.';
+    } elseif ($nameLength > 100) {
+        $errors[] = 'Full name must not exceed 100 characters.';
+    } elseif (!preg_match('/^[a-zA-Z\s]+$/', $name)) {
+        $errors[] = 'Full name may only contain letters and spaces. Numbers and special characters are not allowed.';
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | M1-TC07: Phone validation
+    |--------------------------------------------------------------------------
+    */
 
     if (!preg_match('/^\d{10,11}$/', $phone)) {
         $errors[] = 'Phone number must contain 10 or 11 digits.';
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | M1-TC02: Email validation
+    |--------------------------------------------------------------------------
+    */
 
     if (
         !filter_var($email, FILTER_VALIDATE_EMAIL) ||
@@ -32,56 +73,129 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Please enter a valid email address.';
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | M1-TC08 and M1-TC09: Password validation
+    |--------------------------------------------------------------------------
+    */
+
     if (!password_is_valid($password)) {
         $errors[] = 'Password must contain at least 10 characters, including letters and numbers.';
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | M1-TC10: Password confirmation
+    |--------------------------------------------------------------------------
+    */
 
     if ($password !== $confirmPassword) {
         $errors[] = 'Password confirmation does not match.';
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | M1-TC03: Duplicate email and account registration
+    |--------------------------------------------------------------------------
+    */
+
     if (empty($errors)) {
 
         try {
 
-            $stmt = $pdo->prepare(
-                "INSERT INTO users
-                (full_name, phone, email, password_hash, role)
-                VALUES (?, ?, ?, ?, 'Seller')"
+            // Check whether email already exists
+            $checkEmail = $pdo->prepare(
+                "SELECT user_id
+                FROM users
+                WHERE email = ?
+                LIMIT 1"
             );
 
-            $stmt->execute([
-                $name,
-                $phone,
-                $email,
-                password_hash($password, PASSWORD_DEFAULT)
-            ]);
+            $checkEmail->execute([$email]);
 
-            $newUserId = (int)$pdo->lastInsertId();
+            $existingUser = $checkEmail->fetch(PDO::FETCH_ASSOC);
 
-            audit_log(
-                $pdo,
-                $newUserId,
-                'USER_CREATED',
-                'user',
-                $newUserId,
-                'Seller registered an account'
-            );
+            if ($existingUser) {
 
-            flash(
-                'success',
-                'Your seller account has been created. Please sign in.'
-            );
-
-            redirect('login.php');
-        } catch (PDOException $e) {
-
-            if ($e->getCode() === '23000') {
                 $errors[] = 'This email address is already registered.';
             } else {
-                error_log($e->getMessage());
+
+                // Hash password securely
+                $passwordHash = password_hash(
+                    $password,
+                    PASSWORD_DEFAULT
+                );
+
+                if ($passwordHash === false) {
+                    throw new RuntimeException(
+                        'Password hashing failed.'
+                    );
+                }
+
+                // Insert Seller account
+                $stmt = $pdo->prepare(
+                    "INSERT INTO users
+                    (full_name, phone, email, password_hash, role)
+                    VALUES (?, ?, ?, ?, 'Seller')"
+                );
+
+                $stmt->execute([
+                    $name,
+                    $phone,
+                    $email,
+                    $passwordHash
+                ]);
+
+                $newUserId = (int) $pdo->lastInsertId();
+
+                // Record account creation in audit log
+                audit_log(
+                    $pdo,
+                    $newUserId,
+                    'USER_CREATED',
+                    'user',
+                    $newUserId,
+                    'Seller registered an account'
+                );
+
+                flash(
+                    'success',
+                    'Your seller account has been created. Please sign in.'
+                );
+
+                redirect('login.php');
+            }
+        } catch (PDOException $e) {
+
+            // Check SQLSTATE and MySQL duplicate-entry error code
+            $sqlState = (string) $e->getCode();
+            $driverCode = isset($e->errorInfo[1])
+                ? (int) $e->errorInfo[1]
+                : 0;
+
+            if ($sqlState === '23000' || $driverCode === 1062) {
+
+                $errors[] = 'This email address is already registered.';
+            } else {
+
+                error_log(
+                    'Registration database error. SQLSTATE: '
+                        . $sqlState
+                        . ' Driver code: '
+                        . $driverCode
+                        . ' Message: '
+                        . $e->getMessage()
+                );
+
                 $errors[] = 'Unable to create your account. Please try again.';
             }
+        } catch (Throwable $e) {
+
+            error_log(
+                'Registration error: ' . $e->getMessage()
+            );
+
+            $errors[] = 'Unable to create your account. Please try again.';
         }
     }
 }
@@ -150,7 +264,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 <?php endforeach; ?>
 
-                <form method="POST" action="register.php">
+                <form method="POST" action="register.php" novalidate>
 
                     <?= csrf_field() ?>
 
@@ -164,7 +278,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             name="full_name"
                             maxlength="100"
                             required
-                            value="<?= e($_POST['full_name'] ?? '') ?>">
+                            value="<?= e($name) ?>">
                     </div>
 
                     <div class="form-group">
@@ -179,7 +293,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             maxlength="11"
                             placeholder="e.g. 0123456789"
                             required
-                            value="<?= e($_POST['phone'] ?? '') ?>">
+                            value="<?= e($phone) ?>">
                     </div>
 
                     <div class="form-group">
@@ -192,7 +306,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             name="email"
                             maxlength="254"
                             required
-                            value="<?= e($_POST['email'] ?? '') ?>">
+                            value="<?= e($email) ?>">
                     </div>
 
                     <div class="form-group">

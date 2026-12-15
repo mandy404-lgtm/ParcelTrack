@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 /*
  * Module 3 - Admin assigns (or reassigns) parcels to Riders.
  * SPTS_12: list unassigned parcels, choose an active Rider, status -> Assigned,
