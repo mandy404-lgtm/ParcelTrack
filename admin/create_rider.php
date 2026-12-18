@@ -1,6 +1,8 @@
 <?php
-
 declare(strict_types=1);
+
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -18,17 +20,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = strtolower(trim($_POST['email'] ?? ''));
     $password = $_POST['password'] ?? '';
 
-    if ($name === '' || mb_strlen($name) > 100) {
-        $errors[] = 'Please enter a valid full name.';
+    if ($name === '') {
+        $errors[] = 'Please enter your full name.';
+    } elseif (mb_strlen($name) > 100) {
+        $errors[] = 'Full name must not exceed 100 characters.';
+    } elseif (!preg_match('/^[a-zA-Z\s]+$/', $name)) {
+        $errors[] = 'Full name may only contain letters and spaces. Numbers and special characters are not allowed.';
     }
 
     if (!preg_match('/^\d{10,11}$/', $phone)) {
         $errors[] = 'Phone number must contain 10 or 11 digits.';
     }
 
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    if (
+        !filter_var($email, FILTER_VALIDATE_EMAIL) ||
+        strlen($email) > 254
+    ) {
         $errors[] = 'Please enter a valid email address.';
     }
+
 
     if (!password_is_valid($password)) {
         $errors[] = 'Password must contain at least 10 characters, including letters and numbers.';
@@ -144,16 +154,16 @@ page_header('Create rider account', 'riders');
             <label for="password">Temporary password</label>
 
             <div class="password-wrap">
-    <input
-        class="field"
-        type="password"
-        id="password"
-        name="password"
-        autocomplete="new-password"
-        required>
-    <button type="button" class="eye-btn" id="togglePassword"
-            aria-label="Show password" title="Show password">👁</button>
-</div>
+                <input
+                    class="field"
+                    type="password"
+                    id="password"
+                    name="password"
+                    autocomplete="new-password"
+                    required>
+                <button type="button" class="eye-btn" id="togglePassword"
+                    aria-label="Show password" title="Show password">👁</button>
+            </div>
 
             <div class="help-text">
                 Temporary password must contain at least 10 characters,
@@ -170,14 +180,14 @@ page_header('Create rider account', 'riders');
 </section>
 
 <script>
-document.getElementById('togglePassword').addEventListener('click', function () {
-    const input = document.getElementById('password');
-    const show = input.type === 'password';
-    input.type = show ? 'text' : 'password';
-    this.textContent = show ? '🙈' : '👁';
-    this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-    this.title = show ? 'Hide password' : 'Show password';
-});
+    document.getElementById('togglePassword').addEventListener('click', function() {
+        const input = document.getElementById('password');
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        this.textContent = show ? '🙈' : '👁';
+        this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        this.title = show ? 'Hide password' : 'Show password';
+    });
 </script>
 
 <?php page_footer(); ?>

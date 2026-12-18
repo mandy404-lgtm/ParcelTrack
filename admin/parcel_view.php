@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 /*
  * Module 3 - Admin views one parcel: details, status history (who + when),
  * assignment history and the proof-of-delivery photo (SPTS_15).

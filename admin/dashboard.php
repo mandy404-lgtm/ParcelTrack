@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 /*
  * Admin dashboard.
  *  - Account statistics and recent users: Module 1 (Member 1).

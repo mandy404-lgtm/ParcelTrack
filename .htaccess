@@ -1,0 +1,7 @@
+# Disable directory listing for ALL folders
+Options -Indexes
+
+# Protect sensitive folders — block direct access completely
+RewriteEngine On
+
+RewriteRule ^(config|includes|scripts|tests|\.env) - [F,L]
