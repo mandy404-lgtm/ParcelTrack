@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -18,7 +21,8 @@ $allowedStatuses = ['Registered', 'Assigned', 'Out for Delivery', 'Delivered', '
 
 // Read and sanitise GET inputs
 $q = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
-$q = mb_substr($q, 0, 100);
+$q = preg_replace('/[\x00-\x1F\x7F]/', '', $q) ?? '';
+$q = mb_substr($q, 0, 100, 'UTF-8');
 
 $status = is_string($_GET['status'] ?? null) ? $_GET['status'] : '';
 if (!in_array($status, $allowedStatuses, true)) {
@@ -80,7 +84,7 @@ try {
 $qs = http_build_query(array_filter(['q' => $q, 'status' => $status], fn($v) => $v !== ''));
 $base = 'my_parcels.php' . ($qs !== '' ? '?' . $qs . '&' : '?');
 
-page_header('My parcels', 'register');
+page_header('My parcels', 'parcels');
 seller_nav();
 ?>
 
@@ -90,11 +94,13 @@ seller_nav();
 
     <form method="GET" action="my_parcels.php" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
 
-        <input class="field" style="flex:2;min-width:200px;" type="text" name="q"
+        <label for="parcel_search" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Search tracking number or recipient name</label>
+        <input class="field" id="parcel_search" style="flex:2;min-width:200px;" type="text" name="q"
                maxlength="100" placeholder="Tracking number or recipient name"
                value="<?= e($q) ?>">
 
-        <select class="field" style="flex:1;min-width:150px;" name="status">
+        <label for="parcel_status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Filter by status</label>
+        <select class="field" id="parcel_status" style="flex:1;min-width:150px;" name="status">
             <option value="">All statuses</option>
             <?php foreach ($allowedStatuses as $s): ?>
                 <option value="<?= e($s) ?>" <?= $status === $s ? 'selected' : '' ?>>

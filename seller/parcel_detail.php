@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -52,14 +55,14 @@ if (!$parcel) {
                   'Seller requested a parcel that is not theirs or does not exist');
     }
     http_response_code(404);
-    page_header('Parcel not found', 'register');
+    page_header('Parcel not found', 'parcels');
     seller_nav();
     echo '<section class="panel"><p>Parcel not found.</p></section>';
     page_footer();
     exit;
 }
 
-page_header('Parcel details', 'register');
+page_header('Parcel details', 'parcels');
 seller_nav();
 ?>
 
@@ -67,14 +70,16 @@ seller_nav();
 
     <h2><?= e($parcel['tracking_number']) ?></h2>
 
-    <table>
-        <tr><th>Recipient name</th><td><?= e($parcel['recipient_name']) ?></td></tr>
-        <tr><th>Recipient phone</th><td><?= e($parcel['recipient_phone']) ?></td></tr>
-        <tr><th>Delivery address</th><td><?= e($parcel['delivery_address']) ?></td></tr>
-        <tr><th>Weight</th><td><?= e((string)$parcel['weight_kg']) ?> kg</td></tr>
-        <tr><th>Current status</th><td><?= e($parcel['current_status']) ?></td></tr>
-        <tr><th>Registered</th><td><?= e($parcel['created_at']) ?></td></tr>
-    </table>
+    <div class="table-wrap">
+        <table>
+            <tr><th>Recipient name</th><td><?= e($parcel['recipient_name']) ?></td></tr>
+            <tr><th>Recipient phone</th><td><?= e($parcel['recipient_phone']) ?></td></tr>
+            <tr><th>Delivery address</th><td><?= e($parcel['delivery_address']) ?></td></tr>
+            <tr><th>Weight</th><td><?= e((string)$parcel['weight_kg']) ?> kg</td></tr>
+            <tr><th>Current status</th><td><?= e($parcel['current_status']) ?></td></tr>
+            <tr><th>Registered</th><td><?= e($parcel['created_at']) ?></td></tr>
+        </table>
+    </div>
 
 </section>
 

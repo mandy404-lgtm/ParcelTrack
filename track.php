@@ -2,8 +2,18 @@
 
 declare(strict_types=1);
 
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/tracking.php';
+
+// Re-apply after session_start() in csrf.php so session.cache_limiter does not strip max-age=0
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 
 $input = isset($_GET['tn']);
 $tn = is_string($_GET['tn'] ?? null) ? strtoupper(trim($_GET['tn'])) : '';
@@ -79,7 +89,8 @@ if ($input) {
         <?php endif; ?>
 
         <form method="GET" action="track.php" style="display:flex;gap:12px;flex-wrap:wrap;">
-            <input class="field" style="flex:1;min-width:220px;" type="text" name="tn"
+            <label for="tracking_number" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Tracking number</label>
+            <input class="field" id="tracking_number" style="flex:1;min-width:220px;" type="text" name="tn"
                    maxlength="14" placeholder="e.g. KCABC123XYZ456" required
                    value="<?= e($tn) ?>">
             <button class="btn" type="submit">Track</button>

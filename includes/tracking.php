@@ -57,7 +57,7 @@ function validate_parcel_input(array $input): array
     // Allow spaces and hyphens only, then digits must be 10-11
     $phone = str_replace([' ', '-'], '', $phone);
 
-    if ($name === '' || mb_strlen($name) > 100) {
+    if ($name === '' || mb_strlen($name, 'UTF-8') > 100 || preg_match('/[\x00-\x1F\x7F]/', $name) === 1) {
         $errors[] = 'Please enter a valid recipient name (maximum 100 characters).';
     }
 
@@ -65,7 +65,7 @@ function validate_parcel_input(array $input): array
         $errors[] = 'Please enter a valid phone number (10 to 11 digits).';
     }
 
-    if ($address === '' || mb_strlen($address) > 255) {
+    if ($address === '' || mb_strlen($address, 'UTF-8') > 255 || preg_match('/[\x00-\x1F\x7F]/', $address) === 1) {
         $errors[] = 'Please enter a valid delivery address (maximum 255 characters).';
     }
 

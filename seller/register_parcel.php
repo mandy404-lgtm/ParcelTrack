@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -107,7 +110,7 @@ seller_nav();
         <div class="alert error"><?= e($error) ?></div>
     <?php endforeach; ?>
 
-    <form method="POST" action="register_parcel.php">
+    <form id="register-parcel-form" method="POST" action="register_parcel.php">
 
         <?= csrf_field() ?>
 
@@ -142,9 +145,37 @@ seller_nav();
             <div class="help-text">More than 0 and at most 70 kg.</div>
         </div>
 
-        <button class="btn" type="submit">Register parcel</button>
+        <button class="btn" id="register-parcel-submit" type="submit">Register parcel</button>
 
     </form>
+
+    <script>
+    (function () {
+        var form = document.getElementById('register-parcel-form');
+        var btn = document.getElementById('register-parcel-submit');
+        if (!form || !btn) {
+            return;
+        }
+        var submitted = false;
+        var defaultLabel = btn.textContent;
+        form.addEventListener('submit', function (event) {
+            if (submitted) {
+                event.preventDefault();
+                return;
+            }
+            submitted = true;
+            btn.disabled = true;
+            btn.textContent = 'Registering...';
+        });
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                submitted = false;
+                btn.disabled = false;
+                btn.textContent = defaultLabel;
+            }
+        });
+    })();
+    </script>
 
 </section>
 

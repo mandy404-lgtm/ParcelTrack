@@ -28,7 +28,9 @@ try {
         'SELECT COUNT(*) FROM parcels WHERE personal_data_anonymised_at IS NOT NULL'
     )->fetchColumn();
 
-    echo "Anonymisation complete. Parcels anonymised this run: " . ($after - $before) . "\n";
+    $count = $after - $before;
+    error_log('ParcelTrack anonymise run completed. Anonymised parcels: ' . $count);
+    echo "Anonymisation complete. Parcels anonymised this run: " . $count . "\n";
 
 } catch (PDOException $e) {
     error_log('ParcelTrack anonymisation failed: ' . $e->getMessage());

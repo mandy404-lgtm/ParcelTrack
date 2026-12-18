@@ -744,11 +744,34 @@ dialog.popup p {
     color: #2563eb;
 }
 
-/* Keep the sidebar on screen so Sign out is always visible */
-.sidebar {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    overflow-y: auto;
-    align-self: start;
+/* Keep the sidebar on screen on desktop so Sign out is always visible */
+@media (min-width: 851px) {
+    .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        align-self: start;
+    }
+}
+
+@media (max-width: 850px) {
+    .sidebar {
+        position: static;
+        height: auto;
+        overflow-y: visible;
+    }
+
+    .table-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table-wrap th,
+    .table-wrap td {
+        padding: 10px 8px;
+        font-size: 12px;
+        white-space: nowrap;
+    }
 }
