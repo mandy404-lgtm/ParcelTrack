@@ -239,15 +239,8 @@ The system is tested using functional and security test cases, including:
 
 Refer to the project's testing documentation for detailed test cases, expected results, actual results, and testing evidence.
 
-## 10. Repository
 
-**Group GitHub Repository:**
-
-<GROUP_GITHUB_REPOSITORY_URL>
-
-The repository contains the ParcelTrack source code, database setup files, and installation instructions.
-
-## 11. Development Team
+## 10. Development Team
 
 Developed as a group software development project.
 
