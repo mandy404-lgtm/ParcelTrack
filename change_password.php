@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
@@ -25,51 +24,96 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $newPassword = $_POST['new_password'] ?? '';
     $confirmPassword = $_POST['confirm_password'] ?? '';
 
-    $stmt = $pdo->prepare(
-        'SELECT password_hash FROM users WHERE user_id = ?'
-    );
-    $stmt->execute([$userId]);
-    $user = $stmt->fetch();
+    if (
+        !is_string($currentPassword) ||
+        !is_string($newPassword) ||
+        !is_string($confirmPassword)
+    ) {
+        $error = 'Invalid form submission.';
+    }
 
-    if (!$user || !password_verify($currentPassword, $user['password_hash'])) {
-        $error = 'Your current password is incorrect.';
-    } elseif (!password_is_valid($newPassword)) {
-        $error = 'Your new password must contain at least 10 characters, including letters and numbers.';
-    } elseif ($newPassword !== $confirmPassword) {
-        $error = 'Password confirmation does not match.';
-    } elseif ($currentPassword === $newPassword) {
-        $error = 'Your new password must be different from your current password.';
-    } else {
-
-        $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
-
+    if ($error === '') {
         $stmt = $pdo->prepare(
-            'UPDATE users
-             SET password_hash = ?, updated_at = CURRENT_TIMESTAMP
-             WHERE user_id = ?'
+            'SELECT password_hash FROM users WHERE user_id = ?'
         );
 
-        $stmt->execute([$newHash, $userId]);
-        $pdo->prepare(
-            'UPDATE password_resets
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch();
+
+        if (!$user || !password_verify($currentPassword, $user['password_hash'])) {
+            $error = 'Your current password is incorrect.';
+        } elseif (!password_is_valid($newPassword)) {
+            $error = 'Your new password must contain at least 10 characters, including letters and numbers.';
+        } elseif ($newPassword !== $confirmPassword) {
+            $error = 'Password confirmation does not match.';
+        } elseif ($currentPassword === $newPassword) {
+            $error = 'Your new password must be different from your current password.';
+        } else {
+
+            $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
+
+            try {
+
+                $pdo->beginTransaction();
+
+                $stmt = $pdo->prepare(
+                    "UPDATE users
+             SET password_hash = ?,
+                 session_version = session_version + 1,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE user_id = ?"
+                );
+
+                $stmt->execute([$newHash, $userId]);
+
+                if ($stmt->rowCount() !== 1) {
+                    throw new RuntimeException('Password update failed.');
+                }
+
+                $stmt = $pdo->prepare(
+                    "UPDATE password_resets
              SET used_at = NOW()
-             WHERE user_id = ? AND used_at IS NULL'
-        )->execute([$userId]);
+             WHERE user_id = ?
+               AND used_at IS NULL"
+                );
 
-        audit_log(
-            $pdo,
-            $userId,
-            'PASSWORD_CHANGED',
-            'user',
-            $userId,
-            'User changed password'
-        );
+                $stmt->execute([$userId]);
 
-        $success = 'Your password has been changed successfully.';
+                $pdo->commit();
+
+                audit_log(
+                    $pdo,
+                    $userId,
+                    'PASSWORD_CHANGED',
+                    'user',
+                    $userId,
+                    'User changed password'
+                );
+
+                // Invalidate the old session
+                $_SESSION = [];
+
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    session_destroy();
+                }
+
+                redirect('login.php');
+            } catch (Throwable $e) {
+
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+
+                error_log('Password change failed: ' . $e->getMessage());
+
+                $error = 'Unable to change your password. Please try again.';
+            }
+        }
     }
 }
 
-$role = $_SESSION['user']['role'];
+$role = $_SESSION['user']['role'] ?? '';
+
 $dashboard = $role === 'Admin'
     ? 'admin/dashboard.php'
     : ($role === 'Rider' ? 'rider/dashboard.php' : 'seller/dashboard.php');
