@@ -181,47 +181,8 @@ ParcelTrack incorporates several security measures:
 - Access restrictions for protected pages and user roles.
 - Validation of uploaded delivery proof files.
 
-## 8. Project Directory Structure
 
-```text
-ParcelTrack/
-│
-├── admin/
-│   ├── dashboard.php
-│   ├── create_rider.php
-│   ├── manage_users.php
-│   └── assign_parcels.php
-│
-├── seller/
-│   └── dashboard.php
-│
-├── rider/
-│   └── dashboard.php
-│
-├── config/
-│   ├── database.php
-│   └── database.local.php
-│
-├── includes/
-│   ├── auth.php
-│   ├── functions.php
-│   └── delivery.php
-│
-├── uploads/
-│
-├── login.php
-├── logout.php
-├── register.php
-├── change_password.php
-├── forgot_password.php
-├── reset_password.php
-├── setup_admin.php
-└── README.md
-```
-
-*Note: This is an overview of the main project files. The actual repository may contain additional files and folders.*
-
-## 9. Testing
+## 8. Testing
 
 The system is tested using functional and security test cases, including:
 
@@ -240,7 +201,7 @@ The system is tested using functional and security test cases, including:
 Refer to the project's testing documentation for detailed test cases, expected results, actual results, and testing evidence.
 
 
-## 10. Development Team
+## 9. Development Team
 
 Developed as a group software development project.
 
