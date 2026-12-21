@@ -1,6 +1,13 @@
 <?php
 declare(strict_types=1);
 
+// Security headers
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: no-store, no-cache, must-revalidate');
+header('Pragma: no-cache');
+
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/functions.php';
 
@@ -38,6 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     |--------------------------------------------------------------------------
     */
 
+    // Full name validation
     $nameLength = function_exists('mb_strlen')
         ? mb_strlen($name, 'UTF-8')
         : strlen($name);
@@ -106,9 +114,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Check whether email already exists
             $checkEmail = $pdo->prepare(
                 "SELECT user_id
-                FROM users
-                WHERE email = ?
-                LIMIT 1"
+     FROM users
+     WHERE email = ?
+     LIMIT 1"
             );
 
             $checkEmail->execute([$email]);
@@ -200,6 +208,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
+
+
 
 <!DOCTYPE html>
 <html lang="en">
