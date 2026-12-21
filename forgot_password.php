@@ -2,6 +2,13 @@
 
 declare(strict_types=1);
 
+// Security headers
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: no-store, no-cache, must-revalidate');
+header('Pragma: no-cache');
+
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/functions.php';
 
@@ -104,12 +111,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         filter_var($email, FILTER_VALIDATE_EMAIL)
     ) {
 
+
         try {
+
 
             $emailHash = hash('sha256', $email);
 
-            $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-            $ipHash = hash('sha256', $ip);
+            $ipHash = ip_hash();
+
 
             if (
                 !reset_request_is_limited(
@@ -119,6 +128,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 )
             ) {
 
+
                 // Record the request regardless of whether
                 // an account exists.
                 $stmt = $pdo->prepare(
@@ -127,10 +137,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     VALUES (?, ?, NOW())'
                 );
 
+
                 $stmt->execute([
                     $emailHash,
                     $ipHash
                 ]);
+
 
                 $stmt = $pdo->prepare(
                     "SELECT user_id, email
@@ -140,15 +152,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      LIMIT 1"
                 );
 
+
                 $stmt->execute([$email]);
+
 
                 $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
+
                 if ($user) {
+
 
                     $token = bin2hex(random_bytes(32));
 
+
                     $tokenHash = hash('sha256', $token);
+
 
                     // Remove previous reset tokens for this user.
                     $stmt = $pdo->prepare(
@@ -156,9 +174,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          WHERE user_id = ?'
                     );
 
+
                     $stmt->execute([
                         (int)$user['user_id']
                     ]);
+
 
                     // Create a new reset token valid for 30 minutes.
                     $stmt = $pdo->prepare(
@@ -171,10 +191,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         )'
                     );
 
+
                     $stmt->execute([
                         (int)$user['user_id'],
                         $tokenHash
                     ]);
+
 
                     audit_log(
                         $pdo,
@@ -185,22 +207,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'Password reset requested'
                     );
 
+
                     $resetLink = get_reset_base_url()
                         . '/reset_password.php?token='
                         . urlencode($token);
 
+
                     $subject = 'ParcelTrack Password Reset';
+
 
                     $body = "A password reset was requested for your account.\n\n";
                     $body .= "Open this link within 30 minutes:\n";
                     $body .= $resetLink . "\n\n";
                     $body .= "If you did not request this, ignore this email.";
 
+
                     $headers = [
                         'From: ParcelTrack <no-reply@yourdomain.com>',
                         'Content-Type: text/plain; charset=UTF-8',
                         'X-Mailer: PHP/' . phpversion()
                     ];
+
 
                     $sent = mail(
                         $user['email'],
@@ -209,7 +236,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         implode("\r\n", $headers)
                     );
 
+
                     if (!$sent) {
+
 
                         error_log(
                             'ParcelTrack password reset email could not be sent.'
@@ -218,6 +247,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         } catch (Throwable $exception) {
+
 
             error_log(
                 'ParcelTrack forgot password error: ' .
